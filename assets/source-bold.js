@@ -881,3 +881,80 @@
     characterData: true,
   });
 })();
+
+/* Keep every reader tool available behind one compact mobile menu button. */
+(() => {
+  const MOBILE_BREAKPOINT = 640;
+
+  const closeTools = (tools, toggle) => {
+    tools.classList.remove("adt-reader-tools-open");
+    toggle.setAttribute("aria-expanded", "false");
+    if (window.innerWidth <= MOBILE_BREAKPOINT) tools.setAttribute("inert", "");
+  };
+
+  const enhanceDock = () => {
+    const dock = document.querySelector(
+      'body [role="group"][class*="fixed"][class*="z-[55]"]'
+    );
+    if (!dock || dock.querySelector(".adt-mobile-tools-toggle")) return;
+
+    const tools = Array.from(dock.children).find((child) =>
+      child.classList.contains("order-3")
+    );
+    if (!tools) return;
+
+    tools.classList.add("adt-reader-tools");
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "adt-mobile-tools-toggle";
+    toggle.setAttribute("aria-label", "Zana za msomaji");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="6" height="6" rx="1"></rect>
+        <rect x="15" y="3" width="6" height="6" rx="1"></rect>
+        <rect x="3" y="15" width="6" height="6" rx="1"></rect>
+        <rect x="15" y="15" width="6" height="6" rx="1"></rect>
+      </svg>`;
+    dock.append(toggle);
+
+    const syncForViewport = () => {
+      if (window.innerWidth <= MOBILE_BREAKPOINT) {
+        if (!tools.classList.contains("adt-reader-tools-open")) {
+          tools.setAttribute("inert", "");
+        }
+      } else {
+        tools.removeAttribute("inert");
+        closeTools(tools, toggle);
+        tools.removeAttribute("inert");
+      }
+    };
+
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = !tools.classList.contains("adt-reader-tools-open");
+      if (willOpen) {
+        tools.removeAttribute("inert");
+        tools.classList.add("adt-reader-tools-open");
+        toggle.setAttribute("aria-expanded", "true");
+      } else {
+        closeTools(tools, toggle);
+      }
+    });
+
+    tools.addEventListener("click", (event) => event.stopPropagation());
+    document.addEventListener("click", () => closeTools(tools, toggle));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && tools.classList.contains("adt-reader-tools-open")) {
+        closeTools(tools, toggle);
+        toggle.focus();
+      }
+    });
+    window.addEventListener("resize", syncForViewport, { passive: true });
+    syncForViewport();
+  };
+
+  const observer = new MutationObserver(enhanceDock);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  enhanceDock();
+})();
